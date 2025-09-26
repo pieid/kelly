@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Título atualizado para RETRÔ WAVE -->
+    <title>RETRÔ WAVE | MPB e Toca-Discos</title>
+    <!-- Carregando Tailwind CSS CDN para layout moderno e responsivo -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- 1. IMPORTAÇÃO DA FONTE (Playfair Display) -->
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap" rel="stylesheet">
+
+    <!-- Configuração do Tailwind com a nova paleta de tons de verde -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'bg-main': '#d8ffbd',       // Fundo Principal (Mais claro)
+                        'bg-card': '#a8df91',       // Fundo do Cartão/Componente Secundário
+                        'accent-primary': '#72cb5f',// Destaque Principal (Botão/Preço)
+                        'accent-light': '#d1ffb9',  // Destaque Leve/Hover BG
+                        'accent-dark': '#7ebe6c',   // Bordas/Textos Secundários
+                        'interactive-hover': '#8de477', // Efeito Hover Brilhante
+                        'text-dark': '#1F2937',     // Texto Principal
+                    },
+                    fontFamily: {
+                        'display': ['Playfair Display', 'serif'],
+                        'sans': ['Inter', 'sans-serif'],
+                        'mono': ['Cousine Mono', 'monospace'],
+                    },
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--tw-colors-bg-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            color: var(--tw-colors-text-dark);
+            transition: background-color 0.5s;
+        }
+        main {
+            flex-grow: 1; 
+        }
+        /* Estilos de interatividade para cards de produto e resumo */
+        .interactive-card:hover {
+            transform: translateY(-5px) scale(1.02);
+            box-shadow: 0 15px 30px rgba(114, 203, 95, 0.4); 
+            border-color: var(--tw-colors-interactive-hover);
+        }
+        .interactive-card {
+            transition: all 0.3s ease-in-out;
+        }
+        .btn-interactive {
+            transition: all 0.2s ease-in-out;
+        }
+        .btn-interactive:hover {
+            background-color: var(--tw-colors-interactive-hover);
+            transform: scale(1.05);
+            box-shadow: 0 0 10px var(--tw-colors-interactive-hover);
+        }
+        /* Placeholders (Apenas para demonstração visual) */
+        .product-img {
+            aspect-ratio: 1 / 1;
+            object-fit: cover;
+            border: 1px solid var(--tw-colors-accent-dark);
+        }
+        /* Placeholders para Discos */
+        .product-img[data-type="disc"] {
+            content: url("https://placehold.co/250x250/a8df91/1F2937?text=CAPA+MPB");
+        }
+        /* Placeholders para Toca-discos (retangular) */
+        .product-img[data-type="turntable"] {
+            aspect-ratio: 4 / 3;
+            content: url("https://placehold.co/400x300/a8df91/1F2937?text=TOCA-DISCOS");
+        }
+        
+        /* Estilo do Carrossel */
+        .carousel {
+            scroll-snap-type: x mandatory;
+            -webkit-overflow-scrolling: touch;
+        }
+        .carousel-item {
+            scroll-snap-align: start;
+            flex: 0 0 auto; /* Não cresce, não encolhe, base no conteúdo */
+            width: 80%; /* Mobile: mostra 1 e 1/4 */
+        }
+        @media (min-width: 640px) {
+             .carousel-item {
+                width: 33.333%; /* Desktop: mostra 3 por vez */
+            }
+        }
+        /* Classe para controle de 'páginas' via JS */
+        .page {
+            min-height: 60vh; /* Garante que as páginas não colapsem se estiverem vazias */
+        }
+    </style>
+</head>
+<body>
+    
+    <!-- 1. HEADER E BARRA DE NAVEGAÇÃO -->
+    <header class="bg-bg-card shadow-lg sticky top-0 z-10 border-b-2 border-accent-dark">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-20">
+                
+                <!-- Logo: RETRÔ WAVE com font-display -->
+                <div class="flex-shrink-0">
+                    <a href="#" class="text-4xl font-display font-bold tracking-wider text-text-dark hover:text-accent-primary transition duration-300" onclick="showPage('home-page')">
+                        RETRÔ <span class="text-accent-primary">WAVE</span>
+                    </a>
+                </div>
+
+                <!-- Barra de Busca (Adicionado listener para filtragem em JS) -->
+                <div class="hidden md:flex flex-grow max-w-lg mx-8">
+                    <input id="search-input" type="search" placeholder="Buscar artista, título ou marca..." class="w-full p-2 rounded-l-lg border-2 border-accent-dark bg-bg-main text-text-dark focus:outline-none focus:ring-2 focus:ring-accent-primary focus:border-accent-primary">
+                    <button class="bg-accent-primary text-text-dark p-2 rounded-r-lg font-bold btn-interactive search-button">
+                        <!-- Ícone de Busca -->
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- Ações (Login e Carrinho) -->
+                <div class="flex items-center space-x-4">
+                    <button class="text-text-dark hover:text-accent-primary font-sans font-semibold transition duration-300 p-2 rounded-md hover:bg-accent-light btn-interactive" onclick="openLoginModal()">
+                        Login
+                    </button>
+                    <div class="relative cursor-pointer" onclick="openCartModal()">
+                        <!-- Ícone do Carrinho (SVG) -->
+                        <svg class="h-8 w-8 text-accent-dark hover:text-accent-primary transition duration-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+                        </svg>
+                        <span id="cart-count" class="absolute top-0 right-0 inline-flex items-center justify-center px-2 py-1 text-xs font-bold leading-none text-text-dark transform translate-x-1/2 -translate-y-1/2 bg-accent-primary rounded-full hidden">0</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Menu de Navegação Secundário (Links atualizados para as novas páginas) -->
+        <nav class="bg-accent-light shadow-inner">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex justify-start space-x-8 py-3 overflow-x-auto">
+                    <a onclick="showPage('home-page')" class="cursor-pointer text-sm font-display font-bold text-text-dark hover:text-accent-primary transition duration-300 whitespace-nowrap border-b-2 border-transparent hover:border-accent-primary py-1">Início</a>
+                    <a onclick="showPage('discos-page')" class="cursor-pointer text-sm font-display font-bold text-text-dark hover:text-accent-primary transition duration-300 whitespace-nowrap border-b-2 border-transparent hover:border-accent-primary py-1">Vinis MPB</a>
+                    <a onclick="showPage('maquinas-page')" class="cursor-pointer text-sm font-display font-bold text-text-dark hover:text-accent-primary transition duration-300 whitespace-nowrap border-b-2 border-transparent hover:border-accent-primary py-1">Toca-Discos</a>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+        
+        <!-- PÁGINA INICIAL: VISÃO GERAL + DESTAQUES -->
+        <div id="home-page" class="page">
+            <!-- 2. SEÇÃO DE VISÃO GERAL (RESUMO DAS PÁGINAS) -->
+            <section id="inicio" class="mb-12">
+                <h2 class="text-3xl md:text-4xl font-display font-extrabold text-text-dark mb-8 text-center border-b-4 border-accent-primary pb-3">Navegue na Onda RETRÔ WAVE da MPB</h2>
+                <div class="grid md:grid-cols-2 gap-6">
+                    <!-- Card 1: Discos (Ponto de partida) -->
+                    <a onclick="showPage('discos-page')" class="interactive-card p-6 bg-bg-card rounded-xl shadow-xl text-center border-2 border-accent-dark hover:bg-accent-light hover:shadow-2xl cursor-pointer">
+                        <h3 class="text-2xl font-display font-bold text-text-dark mb-2">Acervo de Vinis MPB</h3>
+                        <p class="text-accent-dark font-sans">Confira a curadoria de álbuns, separada por Artistas em Foco e Outros Clássicos.</p>
+                        <span class="mt-4 inline-block text-accent-primary font-bold font-sans">Ver Vinis →</span>
+                    </a>
+                    <!-- Card 2: Máquinas -->
+                    <a onclick="showPage('maquinas-page')" class="interactive-card p-6 bg-bg-card rounded-xl shadow-xl text-center border-2 border-accent-dark hover:bg-accent-light hover:shadow-2xl cursor-pointer">
+                        <h3 class="text-2xl font-display font-bold text-text-dark mb-2">Máquinas de Vinil</h3>
+                        <p class="text-accent-dark font-sans">Escolha o toca-discos perfeito para sua coleção, dos modelos de entrada aos hi-end.</p>
+                        <span class="mt-4 inline-block text-accent-primary font-bold font-sans">Ver Máquinas →</span>
+                    </a>
+                </div>
+            </section>
+            
+            <!-- NOVO: 3. CARROSSEL DE DESTAQUES DA SEMANA -->
+            <section id="carousel-section" class="mb-12 p-6 bg-accent-light rounded-xl shadow-xl border border-accent-dark">
+                <h2 class="text-2xl font-display font-bold border-l-4 border-accent-primary pl-4 mb-6 text-text-dark">Destaques da Semana</h2>
+                
+                <!-- Container do Carrossel (overflow-x-scroll para rolar) -->
+                <div id="carousel-list" class="carousel flex overflow-x-scroll space-x-4 p-2 -m-2">
+                    <!-- Conteúdo será gerado via JS -->
+                </div>
+            </section>
+        </div>
+
+
+        <!-- PÁGINA DE VINIS (Oculta por padrão) -->
+        <div id="discos-page" class="page hidden">
+            <h1 class="text-4xl font-display font-extrabold text-text-dark mb-8 text-center border-b-4 border-accent-dark pb-4">Nossa Coleção de Vinis MPB</h1>
+            
+            <!-- 4. SEÇÃO DE ARTISTAS EM FOCO (DISCOS) -->
+            <section id="artistas-foco" class="mb-12 p-8 bg-bg-main rounded-xl shadow-xl border border-accent-dark">
+                <h2 class="text-2xl font-display font-bold border-l-4 border-accent-primary pl-4 mb-8 text-text-dark">Artistas em Foco (Coleção Principal)</h2>
+                <div id="artistas-foco-list" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
+                    <!-- Cards de discos serão renderizados aqui (Focus = true) -->
+                </div>
+            </section>
+
+            <!-- NOVO: 5. SEÇÃO DE OUTROS CLÁSSICOS MPB (DISCOS) -->
+            <section id="outros-discos" class="mb-12 p-8 bg-accent-light rounded-xl shadow-xl border border-accent-dark">
+                <h2 class="text-2xl font-display font-bold border-l-4 border-accent-primary pl-4 mb-8 text-text-dark">Outros Clássicos Imperdíveis</h2>
+                <div id="outros-discos-list" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
+                    <!-- Cards de discos serão renderizados aqui (General MPB) -->
+                </div>
+            </section>
+        </div>
+
+        <!-- PÁGINA DE TOCA-DISCOS (Oculta por padrão) -->
+        <div id="maquinas-page" class="page hidden">
+            <h1 class="text-4xl font-display font-extrabold text-text-dark mb-8 text-center border-b-4 border-accent-dark pb-4">Escolha Seu Toca-Discos</h1>
+            
+            <!-- NOVO: 6. SEÇÃO DE MÁQUINAS DE VINIL -->
+            <section id="maquinas-vinil" class="p-8 bg-bg-main rounded-xl shadow-xl border border-accent-dark">
+                <h2 class="text-2xl font-display font-bold border-l-4 border-accent-primary pl-4 mb-8 text-text-dark">Máquinas de Vinil (4 Opções)</h2>
+                <div id="maquinas-vinil-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <!-- Cards de toca-discos serão renderizados aqui (type = turntable) -->
+                </div>
+            </section>
+        </div>
+
+    </main>
+
+    <!-- 7. RODAPÉ DETALHADO -->
+    <footer class="bg-bg-card mt-12 shadow-inner border-t-2 border-accent-dark">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            <div class="text-center text-sm text-accent-dark font-sans">
+                <p>&copy; 2025 RETRÔ WAVE Vinis. Especialistas em MPB.</p>
+                <p class="mt-1">Design elegante em tons de verde.</p>
+            </div>
+        </div>
+    </footer>
+
+
+    <!-- Modal do Carrinho (Inalterado) -->
+    <div id="cartModal" class="fixed inset-0 bg-text-dark bg-opacity-70 hidden z-50 overflow-y-auto">
+        <div class="bg-bg-main m-4 md:m-auto mt-20 p-6 md:p-8 rounded-lg border-2 border-accent-primary max-w-lg shadow-2xl relative transition-all duration-300">
+            <span class="absolute top-3 right-5 text-3xl font-light text-accent-primary cursor-pointer hover:text-text-dark" onclick="closeCartModal()">&times;</span>
+            <h2 class="text-2xl font-bold font-display text-text-dark border-b-2 border-accent-primary pb-2 mb-4">Seu Cesto de Compras</h2>
+            <div id="cart-items-list" class="max-h-80 overflow-y-auto space-y-3 pr-2 font-sans">
+                <p class="text-center italic text-accent-dark mt-4">Seu cesto está vazio.</p>
+            </div>
+            <div class="font-bold mt-5 pt-3 border-t border-accent-dark flex justify-between items-center font-sans">
+                <span class="text-text-dark">Total:</span> 
+                <span id="cart-total" class="text-2xl text-accent-primary font-extrabold">R$ 0,00</span>
+            </div>
+            <button id="checkout-btn" class="w-full bg-accent-primary text-text-dark py-3 rounded-lg font-bold mt-5 btn-interactive uppercase font-sans" onclick="checkout()" disabled>FINALIZAR COMPRA</button>
+        </div>
+    </div>
+    
+    <!-- Modal de Login (Inalterado) -->
+    <div id="loginModal" class="fixed inset-0 bg-text-dark bg-opacity-70 hidden z-50 overflow-y-auto">
+        <div class="bg-bg-main m-4 md:m-auto mt-20 p-6 md:p-8 rounded-lg border-2 border-accent-primary max-w-sm shadow-2xl relative transition-all duration-300">
+            <span class="absolute top-3 right-5 text-3xl font-light text-accent-primary cursor-pointer hover:text-text-dark" onclick="closeLoginModal()">&times;</span>
+            <h2 class="text-2xl font-bold font-display text-text-dark border-b-2 border-accent-primary pb-2 mb-6 text-center">Acesso de Cliente</h2>
+            <form class="space-y-4 font-sans" onsubmit="handleLogin(event)">
+                <input type="email" placeholder="E-mail" required class="w-full p-3 rounded-md bg-accent-light text-text-dark border border-accent-dark focus:outline-none focus:ring-2 focus:ring-accent-primary focus:border-accent-primary">
+                <input type="password" placeholder="Senha" required class="w-full p-3 rounded-md bg-accent-light text-text-dark border border-accent-dark focus:outline-none focus:ring-2 focus:ring-accent-primary focus:border-accent-primary">
+                <button type="submit" class="w-full bg-accent-primary text-text-dark py-3 rounded-lg font-bold btn-interactive uppercase">Entrar</button>
+            </form>
+            <p class="text-center text-sm mt-6 text-accent-dark font-sans">Ainda não tem conta? <a href="#" onclick="handleRegisterClick(event)" class="text-accent-primary font-bold hover:text-interactive-hover transition duration-300" style="text-decoration: none;">Cadastre-se aqui</a></p>
+        </div>
+    </div>
+    
+    <script>
+        let cart = [];
+        let activePage = 'home-page'; // Variável global para rastrear a página ativa
+
+        const cartModal = document.getElementById('cartModal');
+        const loginModal = document.getElementById('loginModal');
+        const cartCountElement = document.getElementById('cart-count');
+        const searchInput = document.getElementById('search-input');
+        const searchButton = document.querySelector('.search-button');
+        
+        // --- PRODUTOS DEFINIDOS EM JAVASCRIPT ---
+        const allProducts = [
+            // --- DISCOS - ARTISTAS EM FOCO (10 total) ---
+            { id: 1, type: 'disc', title: 'Construção', subtitle: 'Chico Buarque', price: 180.00, focus: true, genre: 'MPB', imgText: 'Chico'},
+            { id: 2, type: 'disc', title: 'Meus Caros Amigos', subtitle: 'Chico Buarque', price: 155.00, focus: true, genre: 'MPB', imgText: 'Chico 2'},
+            { id: 3, type: 'disc', title: 'Falso Brilhante', subtitle: 'Elis Regina', price: 175.00, focus: true, genre: 'MPB', imgText: 'Elis'},
+            { id: 4, type: 'disc', title: 'Trem Azul', subtitle: 'Elis Regina', price: 190.00, focus: true, genre: 'MPB', imgText: 'Elis 2'},
+            { id: 5, type: 'disc', title: 'Refazenda', subtitle: 'Gilberto Gil', price: 160.00, focus: true, genre: 'MPB', imgText: 'Gil'},
+            { id: 6, type: 'disc', title: 'Luar', subtitle: 'Gilberto Gil', price: 145.00, focus: true, genre: 'MPB', imgText: 'Gil 2'},
+            { id: 7, type: 'disc', title: 'Transa', subtitle: 'Caetano Veloso', price: 195.00, focus: true, genre: 'MPB', imgText: 'Caetano'},
+            { id: 8, type: 'disc', title: 'Bicho', subtitle: 'Caetano Veloso', price: 170.00, focus: true, genre: 'MPB', imgText: 'Caetano 2'},
+            { id: 9, type: 'disc', title: 'Pássaro Proibido', subtitle: 'Maria Bethânia', price: 185.00, focus: true, genre: 'MPB', imgText: 'Bethânia'},
+            { id: 10, type: 'disc', title: 'Maria Bethânia (1971)', subtitle: 'Maria Bethânia', price: 165.00, focus: true, genre: 'MPB', imgText: 'Bethânia 2'},
+
+            // --- DISCOS - OUTROS CLÁSSICOS (2 total) ---
+            { id: 11, type: 'disc', title: 'Chega de Saudade', subtitle: 'Tom Jobim', price: 210.00, focus: false, genre: 'Bossa Nova', imgText: 'Jobim'},
+            { id: 12, type: 'disc', title: 'Clube da Esquina', subtitle: 'Milton Nascimento', price: 220.00, focus: false, genre: 'MPB', imgText: 'Milton'},
+            
+            // --- MÁQUINAS DE VINIL (4 total) ---
+            { id: 13, type: 'turntable', title: 'AT-LP60X', subtitle: 'Audio-Technica (Automática)', price: 950.00, focus: false, brand: 'Audio-Technica', imgText: 'AT-LP60X'},
+            { id: 14, type: 'turntable', title: 'Debut Carbon EVO', subtitle: 'Pro-Ject (Audiófilo)', price: 3200.00, focus: false, brand: 'Pro-Ject', imgText: 'Project'},
+            { id: 15, type: 'turntable', title: 'Planar 1', subtitle: 'Rega (Hi-End)', price: 4500.00, focus: false, brand: 'Rega', imgText: 'Rega'},
+            { id: 16, type: 'turntable', title: 'Cruiser Plus', subtitle: 'Crosley (Portátil)', price: 450.00, focus: false, brand: 'Crosley', imgText: 'Crosley'},
+        ];
+        
+        // Inicializa listeners e renderiza produtos
+        document.addEventListener('DOMContentLoaded', () => {
+            updateCartDisplay();
+            renderAllProducts();
+            showPage('home-page'); // Define a página inicial
+            
+            if (searchInput) {
+                searchInput.addEventListener('keyup', handleSearch); 
+            }
+             if (searchButton) {
+                searchButton.onclick = (e) => { e.preventDefault(); handleSearch({ target: searchInput }) };
+            }
+        });
+        
+        // --- FUNÇÕES DE NAVEGAÇÃO E RENDERIZAÇÃO ---
+        
+        /**
+         * Controla qual seção principal (página) está visível.
+         */
+        function showPage(pageId) {
+            // Se a busca estiver ativa, limpe-a ao trocar de página
+            if (searchInput.value.length > 0) {
+                searchInput.value = '';
+            }
+            removeNoResultsMessage();
+            activePage = pageId;
+
+            // Esconde todas as páginas e garante que todas as subseções estejam visíveis
+            document.querySelectorAll('.page').forEach(page => page.classList.add('hidden'));
+            document.getElementById('artistas-foco').style.display = 'block';
+            document.getElementById('outros-discos').style.display = 'block';
+            document.getElementById('maquinas-vinil').style.display = 'block';
+            document.querySelectorAll('.product-card').forEach(card => card.style.display = 'block');
+
+
+            // Mostra a página desejada
+            const page = document.getElementById(pageId);
+            if (page) {
+                page.classList.remove('hidden');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }
+        
+        /**
+         * Renderiza um único produto como um card HTML.
+         */
+        function createProductCard(product) {
+            const isDisc = product.type === 'disc';
+            const priceFormatted = product.price.toFixed(2).replace('.', ',');
+            const imgAlt = isDisc ? `Capa de Disco ${product.title}` : `Imagem do Toca-Discos ${product.title}`;
+            const subtitleText = isDisc ? product.subtitle : product.subtitle;
+            const buttonText = isDisc ? 'Comprar Vinil' : 'Comprar Máquina';
+            
+            const card = document.createElement('div');
+            card.className = `product-card bg-bg-card p-4 rounded-lg shadow-md interactive-card border-2 border-accent-dark ${product.type}-card`;
+            
+            // Atributos de pesquisa
+            card.setAttribute('data-id', product.id);
+            card.setAttribute('data-title', product.title);
+            card.setAttribute('data-subtitle', product.subtitle);
+            card.setAttribute('data-type', product.type);
+            
+            card.innerHTML = `
+                <img src="placeholder" data-type="${product.type}" alt="${imgAlt}" 
+                     class="product-img w-full rounded-md mb-3" 
+                     onerror="this.src='https://placehold.co/250x250/a8df91/1F2937?text=${product.imgText.replace(/\s/g, '+')}'">
+                <h3 class="text-lg font-bold font-display text-text-dark truncate">${product.title}</h3>
+                <p class="text-xs font-mono text-accent-dark mb-2">${subtitleText}</p>
+                <p class="preco text-xl font-extrabold text-accent-primary mt-1 mb-3 font-sans">R$ ${priceFormatted}</p>
+                <!-- Botão alterado para uma ação clara -->
+                <button class="btn-comprar w-full bg-accent-primary text-text-dark py-2 rounded-lg font-bold btn-interactive font-sans" 
+                        onclick="addToCart('${product.title} - ${subtitleText}', ${product.price})">
+                    ${buttonText}
+                </button>
+            `;
+            return card;
+        }
+
+        /**
+         * Renderiza produtos nos seus respectivos containers e no carrossel.
+         */
+        function renderAllProducts() {
+            const artistasFocoList = document.getElementById('artistas-foco-list');
+            const outrosDiscosList = document.getElementById('outros-discos-list');
+            const maquinasVinilList = document.getElementById('maquinas-vinil-list');
+            const carouselList = document.getElementById('carousel-list');
+
+            // Limpa todos os containers
+            artistasFocoList.innerHTML = '';
+            outrosDiscosList.innerHTML = '';
+            maquinasVinilList.innerHTML = '';
+            carouselList.innerHTML = '';
+
+            const focusDiscs = allProducts.filter(p => p.type === 'disc' && p.focus);
+            const otherDiscs = allProducts.filter(p => p.type === 'disc' && !p.focus);
+            const turntables = allProducts.filter(p => p.type === 'turntable');
+            
+            // 1. Artistas em Foco
+            focusDiscs.forEach(product => artistasFocoList.appendChild(createProductCard(product)));
+
+            // 2. Outros Clássicos
+            otherDiscs.forEach(product => outrosDiscosList.appendChild(createProductCard(product)));
+
+            // 3. Máquinas de Vinil
+            turntables.forEach(product => maquinasVinilList.appendChild(createProductCard(product)));
+
+            // 4. Carrossel (usando os 4 primeiros discos de foco)
+            focusDiscs.slice(0, 4).forEach(product => {
+                const card = createProductCard(product);
+                // Adiciona a classe de item do carrossel para rolar
+                card.classList.add('carousel-item', 'mr-4');
+                carouselList.appendChild(card);
+            });
+        }
+        
+        // --- FUNÇÃO DE PESQUISA (MODIFICADA PARA O NOVO MODELO DE PÁGINA) ---
+        function handleSearch(event) {
+            const query = (event.target ? event.target.value : '').toLowerCase(); 
+            const allCards = document.querySelectorAll('.product-card');
+            
+            let visibleCount = 0;
+
+            if (query.length === 0) {
+                 // Se a busca estiver vazia, volta para a página inicial
+                 showPage('home-page'); 
+                 return;
+            }
+            
+            // 1. Oculta a Home Page e exibe as páginas de produtos durante a busca ativa
+            document.getElementById('home-page').classList.add('hidden');
+            document.getElementById('discos-page').classList.remove('hidden');
+            document.getElementById('maquinas-page').classList.remove('hidden');
+
+
+            allCards.forEach(card => {
+                const title = card.getAttribute('data-title').toLowerCase();
+                const subtitle = card.getAttribute('data-subtitle').toLowerCase();
+                
+                if (title.includes(query) || subtitle.includes(query)) {
+                    card.style.display = 'block';
+                    visibleCount++;
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+            
+            // 2. Após a filtragem, verifica se os containers ficaram vazios para ocultá-los
+            const discosPageVisible = hideEmptySection('artistas-foco') || hideEmptySection('outros-discos');
+            const maquinasPageVisible = hideEmptySection('maquinas-vinil');
+
+            document.getElementById('discos-page').style.display = discosPageVisible ? 'block' : 'none';
+            document.getElementById('maquinas-page').style.display = maquinasPageVisible ? 'block' : 'none';
+            
+            // 3. Gerencia a mensagem de "Nenhum resultado encontrado"
+            if (visibleCount === 0) {
+                showNoResultsMessage(query);
+            } else {
+                removeNoResultsMessage();
+            }
+        }
+        
+        /**
+         * Função auxiliar para esconder seções que não possuem cards visíveis.
+         */
+        function hideEmptySection(sectionId) {
+            const section = document.getElementById(sectionId);
+            const cardsInSection = section.querySelectorAll('.product-card');
+            let sectionHasVisibleCards = false;
+            
+            cardsInSection.forEach(card => {
+                if (card.style.display === 'block') {
+                    sectionHasVisibleCards = true;
+                }
+            });
+
+            section.style.display = sectionHasVisibleCards ? 'block' : 'none';
+            return sectionHasVisibleCards;
+        }
+
+        // --- FUNÇÕES DE MODAIS, CARRINHO E MENSAGENS (Inalteradas) ---
+        
+        function handleRegisterClick(e) {
+            e.preventDefault();
+            showTemporaryMessage('Funcionalidade de Cadastro (Simulação)');
+        }
+        
+        function handleLogin(event) {
+            event.preventDefault();
+            showTemporaryMessage("Login (simulado) realizado com sucesso!");
+            closeLoginModal();
+        }
+
+        function openCartModal() {
+            cartModal.classList.remove('hidden');
+        }
+
+        function closeCartModal() {
+            cartModal.classList.add('hidden');
+        }
+        
+        function openLoginModal() {
+            loginModal.classList.remove('hidden');
+        }
+
+        function closeLoginModal() {
+            loginModal.classList.add('hidden');
+        }
+
+        // Fecha modais se o usuário clicar fora deles
+        window.onclick = function(event) {
+            if (event.target == cartModal) {
+                closeCartModal();
+            }
+            if (event.target == loginModal) {
+                closeLoginModal();
+            }
+        }
+        
+        function addToCart(album, price) {
+            const existingItem = cart.find(item => item.album === album);
+            if (existingItem) {
+                existingItem.quantity++;
+            } else {
+                cart.push({ album, price, quantity: 1 });
+            }
+            updateCartDisplay();
+            openCartModal();
+            showTemporaryMessage(`"${album}" adicionado ao Cesto!`);
+        }
+
+        function updateCartDisplay() {
+            const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+            
+            if (totalItems > 0) {
+                cartCountElement.innerText = totalItems;
+                cartCountElement.classList.remove('hidden');
+            } else {
+                cartCountElement.innerText = '';
+                cartCountElement.classList.add('hidden');
+            }
+            
+            const list = document.getElementById('cart-items-list');
+            const totalElement = document.getElementById('cart-total');
+            let total = 0;
+            list.innerHTML = '';
+
+            if (cart.length === 0) {
+                list.innerHTML = '<p class="text-center italic text-accent-dark mt-4">Seu cesto está vazio.</p>';
+                document.getElementById('checkout-btn').disabled = true;
+            } else {
+                cart.forEach((item) => {
+                    const itemTotal = item.price * item.quantity;
+                    total += itemTotal;
+
+                    const div = document.createElement('div');
+                    div.className = 'flex justify-between items-center py-2 border-b border-accent-dark last:border-b-0'; 
+                    div.innerHTML = `
+                        <span class="text-text-dark font-display">${item.album} 
+                            <span class="text-sm font-mono text-accent-dark">(${item.quantity}x)</span>
+                        </span>
+                        <span class="font-extrabold text-accent-primary">R$ ${itemTotal.toFixed(2).replace('.', ',')}</span>
+                    `;
+                    list.appendChild(div);
+                });
+                document.getElementById('checkout-btn').disabled = false;
+            }
+
+            totalElement.innerText = `R$ ${total.toFixed(2).replace('.', ',')}`;
+        }
+        
+        function checkout() {
+            const total = document.getElementById('cart-total').innerText;
+            if (cart.length > 0) {
+                const confirmationMessage = `Compra de ${total} finalizada com sucesso! A RETRÔ WAVE agradece! (Simulação)`;
+                showTemporaryMessage(confirmationMessage);
+
+                cart = []; 
+                updateCartDisplay();
+                closeCartModal();
+            }
+        }
+        
+        function showNoResultsMessage(query) {
+            let noResults = document.getElementById('no-results-message');
+            if (!noResults) {
+                noResults = document.createElement('p');
+                noResults.id = 'no-results-message';
+                noResults.className = 'text-center text-xl text-accent-dark font-display mt-8 col-span-full';
+                document.querySelector('main').appendChild(noResults); // Adiciona na main para ficar visível
+            }
+            noResults.textContent = `Nenhum produto encontrado para "${query}". Tente outro termo de busca.`;
+            noResults.style.display = 'block';
+        }
+
+        function removeNoResultsMessage() {
+            let noResults = document.getElementById('no-results-message');
+            if (noResults) {
+                noResults.style.display = 'none';
+            }
+        }
+        
+        function showTemporaryMessage(message) {
+            document.querySelectorAll('.temp-message').forEach(el => el.remove());
+
+            const tempDiv = document.createElement('div');
+            tempDiv.textContent = message;
+            tempDiv.className = 'temp-message fixed top-5 left-1/2 transform -translate-x-1/2 p-4 rounded-lg shadow-2xl z-[1000] font-bold transition-all duration-300 ease-out';
+            
+            tempDiv.style.cssText = `
+                background-color: #72cb5f; /* Accent Primary */
+                color: #1F2937; /* Dark Text */
+                font-family: 'Inter', sans-serif;
+                border: 2px solid #a8df91;
+                opacity: 0.95;
+            `;
+            
+            document.body.appendChild(tempDiv);
+            setTimeout(() => {
+                tempDiv.style.opacity = '0';
+                setTimeout(() => tempDiv.remove(), 500);
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
+
+
+
+
+
